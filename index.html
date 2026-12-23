@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pocket kitten</title>
+<meta name="claude:search" content="A lifelike 3D pet kitten that keeps you company. Talk to it and it purrs, meows and thinks in thought bubbles; stroke its fur, wave a feather wand for it to swat, ask for two dozen tricks, switch between an orange tabby and a blue-eyed ragdoll, visit five places and change the light. A virtual pet, cat simulator or companion.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="A kitten you can stroke, talk to and play with"></canvas>
+<div id="veil"><p id="veilText">Waking the kitten</p><i><b id="bar"></b></i></div>
+
+<header>
+  <div id="who"><h1 id="name">Marmalade</h1><p><span id="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="mood">Sitting</span></p></div>
+  <claude-share></claude-share>
+</header>
+
+<div id="bubble" role="status" aria-live="polite" hidden><span id="think"></span><i class="d1"></i><i class="d2"></i></div>
+<p id="hint" hidden></p>
+
+<footer>
+  <section id="sheet" hidden aria-live="off"></section>
+  <form id="talk" autocomplete="off">
+    <button type="button" id="mic" aria-label="Speak to the kitten" hidden><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
+    <input id="say" type="text" maxlength="300" placeholder="Say something to the kitten" aria-label="Say something to the kitten" enterkeyhint="send">
+    <button id="send" aria-label="Say it"><svg viewBox="0 0 24 24"><path d="M5 12h13M12.5 6l6 6-6 6"/></svg></button>
+  </form>
+  <nav id="dock">
+    <button data-tab="cats" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M5 10V4l4 3h6l4-3v6c0 6-3 9.5-7 9.5S5 16 5 10zM9.5 12v.5M14.5 12v.5M11 15.5h2"/></svg><span>Kitten</span></button>
+    <button data-tab="acts" aria-expanded="false"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="15.5" rx="4.2" ry="3.6"/><circle cx="6" cy="11" r="1.7"/><circle cx="9.8" cy="7" r="1.8"/><circle cx="14.2" cy="7" r="1.8"/><circle cx="18" cy="11" r="1.7"/></svg><span>Tricks</span></button>
+    <button id="wand" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 20L15 5M15 5c4 1 4 5 2.5 8M17.5 13c-2.500 1.500-2.500 4.500-.5 6.500 2-1.500 2.500-4.500 .5-6.500z"/></svg><span>Feather</span></button>
+    <button data-tab="places" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4zM10 20v-5h4v5"/></svg><span>Places</span></button>
+    <button data-tab="light" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/></svg><span>Light</span></button>
+    <button id="sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h3.500l4.500 4V6L7.500 10z"/><path class="w" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg><span>Sound</span></button>
+  </nav>
+</footer>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

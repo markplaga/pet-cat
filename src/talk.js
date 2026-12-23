@@ -1,0 +1,44 @@
+// Understanding what the person says, and what the kitten thinks back. Works with no connection; a page that can ask Claude may use `prompt`.
+const pick = a => a[Math.random() * a.length | 0];
+export const THOUGHTS = {
+  idle: ['Is that a bird? No. Dust.', 'I was busy. I forget with what.', 'You are my favourite big one.', 'What if I sat over there instead.', 'I hear a fridge. Somewhere.'],
+  sit: ['I am sitting. Very well, I think.', 'You have kind hands. I have noticed.', 'Watching you is my job.', 'Something moved. Possibly me.'], stand: ['I had a plan a second ago.', 'Hm. Which way is adventure?', 'My legs are ready. I am not.'],
+  walk: ['Patrol. All quiet so far.', 'Checking the corners.', 'This floor is mine. That floor too.'], trot: ['Coming! Coming coming coming.', 'You called? I was already on my way.'], hop: ['FAST. NO REASON.', 'Can’t stop! Legs decided!', 'Zoom. Zoom. Zoom.'],
+  lie: ['The ground is holding me. Nice.', 'I could stay here all week.'], loaf: ['I am bread now.', 'All paws accounted for.', 'Warm loaf. Do not disturb.'], sleep: ['zzz… tiny fish… zzz', 'zzz… got the red dot… zzz', 'zzz… warm… zzz'],
+  stretch: ['Longer… longer… there it is.', 'My back goes all the way out here.'], roll: ['Belly. Look at it. It may be a trap.', 'The world is better upside down.', 'You may admire the belly.'],
+  groom: ['One must keep up appearances.', 'Behind the ears. Always forget there.', 'Lick, wipe, repeat.'], washside: ['This bit tastes like yesterday.', 'Nearly shiny.'], scratch: ['Itch! Itch itch itch. Ahh.', 'Got it. Got it. Not it. Got it.'],
+  shake: ['There. Reset.', 'Fluff: restored.'], yawn: ['Being this small is tiring.', 'Aaaah-mm. Sorry. Go on.'], meow: ['I said something. Did you hear it?', 'Attention, please. And maybe chicken.'],
+  knead: ['Biscuits. For you. Fresh.', 'Push, push. Mama used to like this.'], pounce: ['It never saw me coming.', 'Wiggle… wiggle… NOW.'], swat: ['Bap. Bap bap.', 'Mine!'], stalk: ['Shh. I am grass.', 'It does not know I’m here.'],
+  beg: ['I am very tall now.', 'What is up there? Is it chicken?'], arch: ['I AM ENORMOUS.', 'Fear me! …Please.'], chase: ['It keeps following me!', 'Almost got it this time.'], nuzzle: ['Now you smell like me. Good.', 'Bonk. That means love.'], sniff: ['Interesting. Someone walked here. Me.', 'Smells like crumbs. Old ones.'],
+  toy: ['The feather. THE FEATHER.', 'It moves. It must be stopped.', 'I will catch it. For both of us.', 'Hold still, sky-mouse.'], pet: ['Yes. There. Do not stop.', 'My motor turned on by itself.', 'A little to the left. Perfect.', 'I trust you with the ears.'],
+  greet: ['You’re here! I was only sleeping a little.', 'Oh! It’s you. My day is fixed.'], swap: ['New kitten. Same amount of love.', 'Hello. I live here now.'], place: ['New smells! I must inspect everything.', 'Ooh. Who put all this here?'], dark: ['My eyes are big now. I see everything.', 'Night. The good hours.'], light: ['Sunbeam! Nobody move.', 'Bright. Good for napping in.'],
+};
+// [words, actions, thoughts, sound, how it makes the kitten feel]
+const R = [
+  [/\b(hi|hello|hey|hiya|good (morning|evening|afternoon))\b/, ['meow', 'nuzzle'], ['You said hello! I felt it in my whiskers.', 'Hello, big warm one.'], 'trill', .06],
+  [/\b(i )?(love|adore) (you|u)|\blove\b|\bcute|\bsweet|\badorable|\bbeautiful|\bgood (boy|girl|cat|kitty|kitten)|\bpretty/, ['nuzzle', 'knead', 'roll'], ['I don’t know all the words. I know that one.', 'You make my chest go rrrrr.', 'I love you too. Also, I’d love chicken.'], 'purr', .15],
+  [/\b(sad|cry|crying|lonely|tired of|bad day|anxious|worried|stress\w*|upset|hurt|miss (him|her|them|you)|depress\w*|scared|afraid|alone)\b/, ['nuzzle', 'loaf', 'knead'], ['Your voice is heavy. I’ll sit close until it isn’t.', 'I don’t fix things. I stay. I’m good at staying.', 'Put your hand here. Feel that? That’s for you.'], 'purr', .2],
+  [/\b(sit|stay)\b/, ['sit'], ['Sitting. Because I wanted to.'], 'trill', 0], [/\b(sleep|nap|bed ?time|good ?night|rest)\b/, ['sleep'], ['Good idea. I’ll guard your dreams. From inside mine.'], 'purr', .03],
+  [/\b(roll|belly|tummy|over)\b/, ['roll'], ['Fine. Belly. Three seconds.'], 'trill', .03], [/\b(stretch|yoga)\b/, ['stretch'], ['Downward me.'], 'trill', 0], [/\b(clean|wash|bath|groom|lick|dirty)\b/, ['groom', 'washside'], ['A bath, yes. Water, no.'], 'trill', 0],
+  [/\b(come|here kitty|pspsps|psps|kitty kitty|over here)\b|psst/, ['come'], ['You made the sound! I’m coming!'], 'trill', .05], [/\b(walk|explore|go)\b/, ['walk'], ['Let’s inspect the kingdom.'], 'trill', 0], [/\b(run|zoom\w*|fast|race)\b/, ['hop'], ['Did you say ZOOM?'], 'trill', .02],
+  [/\b(play|toy|feather|game|fun|catch)\b/, ['pounce', 'chase', 'beg'], ['Play? I was born for play. Eight weeks ago.', 'Get the feather! I’ll pretend not to look.'], 'trill', .05], [/\b(jump|pounce|attack|hunt|mouse)\b/, ['pounce'], ['Target acquired.'], 'trill', 0], [/\b(paw|high ?five|shake hands|bap|swat|boop)\b/, ['swat'], ['Bap. We are friends now.'], 'trill', .03],
+  [/\b(up|stand|tall|beg)\b/, ['beg'], ['How tall? This tall.'], 'trill', 0], [/\b(scratch|itch\w*|flea)\b/, ['scratch'], ['Now that you mention it…'], null, 0], [/\b(tail|spin|chase)\b/, ['chase'], ['It started it.'], 'trill', 0], [/\b(biscuits?|knead|massage)\b/, ['knead'], ['The bakery is open.'], 'purr', .05], [/\b(yawn|sleepy|tired|boring)\b/, ['yawn'], ['Yawns are catching. See?'], null, 0],
+  [/\b(food|hungry|eat|dinner|breakfast|lunch|treat|tuna|chicken|fish|milk|snack|salmon)\b/, ['meow', 'beg'], ['FOOD. That word. Say it again.', 'I have never been fed. Not once. Ever.'], 'meow', .04],
+  [/\b(bad|no|stop|naughty|shoo|bath time|vet|dog)\b/, ['arch', 'loaf'], ['I heard the word and I reject it.', 'Not that. Anything but that.'], 'hiss', -.03], [/\b(boo|roar|bark|woof)\b/, ['arch'], ['I AM ENORMOUS. Go away. Wait, it’s you.'], 'hiss', 0],
+  [/\b(your name|who are you|what are you)\b/, ['sit'], ['I’m {cat}. You may also say “pspsps”.'], 'meow', .02], [/\b(bye|goodbye|see you|leaving)\b/, ['meow'], ['You’re leaving? I’ll be right here. Counting birds.'], 'meow', .02], [/\b(thank\w*)\b/, ['nuzzle'], ['You’re welcome. For whatever I did.'], 'purr', .08],
+  [/\b(sing|purr)\b/, ['loaf', 'knead'], ['This is my only song. It’s for you.'], 'purr', .08], [/\b(meow|miaow|mew)\b/, ['meow'], ['Your accent is terrible. I love it.'], 'meow', .04], [/\b(work|job|meeting|email|boss|deadline|code|homework|school|exam)\b/, ['loaf', 'yawn'], ['Work is when you look at the bright rectangle instead of me.', 'Tell them you have a kitten now. That’s a job.'], 'purr', .03],
+];
+const VAGUE = ['I like how that sounded.', 'Say more. I’m listening with one ear. The good one.', 'Mm. Yes. I understood “blah”, and also love.', 'You talk, I purr. That’s our deal.', 'Interesting. Does it involve string?', 'I’ll remember that. For almost a minute.'];
+const ASK = ['Hm. I’d say… yes. Or nap.', 'Good question. I choose the sunny spot.', 'Cats don’t know. Cats just look as if they do.'];
+export function reply(text, cat) {
+  const t = ' ' + text.toLowerCase() + ' '; let name; const m = t.match(/\bmy name(?:'s| is) ([a-z'-]{2,20})|\bcall me ([a-z'-]{2,20})/); if (m) name = (m[1] || m[2]).replace(/^./, c => c.toUpperCase());
+  if (name) return { thought: `${name}. ${name}. I’ll keep that one.`, act: 'nuzzle', sound: 'purr', love: .15, name };
+  for (const [re, acts, th, sound, love] of R) if (re.test(t)) return { thought: pick(th).replace('{cat}', cat), act: pick(acts), sound, love };
+  return { thought: pick(/\?/.test(text) ? ASK : VAGUE), act: pick(['sit', 'nuzzle', 'loaf', 'meow']), sound: 'purr', love: .05 };
+}
+export const ACTS = ['sit', 'stand', 'walk', 'come', 'hop', 'lie', 'loaf', 'sleep', 'stretch', 'roll', 'groom', 'washside', 'scratch', 'shake', 'yawn', 'meow', 'knead', 'pounce', 'swat', 'beg', 'arch', 'chase', 'nuzzle', 'sniff'];
+export const prompt = (text, c) => `You are the inner thoughts of ${c.cat}, an affectionate, slightly dramatic nine-week-old kitten (${c.kind}). You are in ${c.place}; the light is ${c.light}. You were just doing: ${c.doing}. Mood: affection ${c.love}/10, playfulness ${c.play}/10, energy ${c.energy}/10.${c.name ? ` Your person is called ${c.name}.` : ''}
+Recent talk (person, then your thought):\n${c.log.map(l => `- "${l[0]}" / "${l[1]}"`).join('\n') || '- none'}
+Your person now says: ${JSON.stringify(text.slice(0, 400))}
+React as a kitten would: warm, funny, concrete, simple words, never as an assistant. You can only think, not speak. If they sound sad, be gentle and close. If they may be in real danger or thinking of harming themselves, the thought should kindly urge them to call someone they trust or local emergency help now.
+Answer with JSON only: {"thought": "one or two short sentences, at most 110 characters", "action": one of ${JSON.stringify(ACTS)}, "sound": "purr" | "meow" | "trill" | "hiss" | "none"}`;
