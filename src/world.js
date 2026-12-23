@@ -4,6 +4,7 @@ import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { B } from './skeleton.js';
 const { sin, cos, PI, max, min, sqrt, random, hypot, atan2 } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => min(b, max(a, x)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, mix3 = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
 export const MOODS = { Morning: { sun: .25, power: 1, warm: 0, lamp: 0 }, Noon: { sun: .5, power: 1, warm: 0, lamp: 0 }, Golden: { sun: .87, power: 1, warm: .2, lamp: .35 }, Night: { sun: 0, power: .95, warm: 0, lamp: .4 } };
+const unpack = async n => { const s = atob((await import(`../assets/${n}.js`)).default), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); return b.buffer; };
 export const PLACES = [{ id: 'lounge', name: 'Sunny lounge' }, { id: 'fireside', name: 'Fireside cabin' }, { id: 'meadow', name: 'Summer meadow' }, { id: 'loft', name: 'City loft' }, { id: 'terrace', name: 'Venice terrace' }];
 
 export class World {
@@ -16,7 +17,7 @@ export class World {
     const cm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: 'varying vec2 u; varying float a; void main(){ u = uv - .5; a = instanceColor.x; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 u; varying float a; void main(){ float d = length(u) * 2.; gl_FragColor = vec4(0., 0., 0., a * pow(max(0., 1. - d), 1.6)); }' });
     const c = this.contact = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), cm, 9); c.setColorAt(0, new THREE.Color(0)); c.frustumCulled = false; c.renderOrder = 1; scene.add(c);
   }
-  bin(p) { return this.cache[p] ??= fetch('assets/env/' + p).then(r => { if (!r.ok) throw Error(p); return r.arrayBuffer(); }); }
+  bin(n) { return unpack('env/' + n); }
   tex(n, k = 'diff', rep = 1, ry = rep) { return new Promise((ok, no) => this.tl.load(`assets/tex/${n}_${k}.webp`, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, ry); t.anisotropy = 8; if (k === 'diff') t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, no)); }
   // surfaces near the kitten get fine grain on top of the scan, which is only 512 pixels a tile
   async mat(n, rep, ry, o = {}, grain = 0) {
@@ -27,7 +28,7 @@ export class World {
     return m;
   }
   async model(n, x, z, ry = 0, y = 0, s = 1) {
-    this.cache['m:' + n] ??= this.gltf.loadAsync(`assets/models/${n}.glb`).then(g => g.scene);
+    this.cache['m:' + n] ??= unpack('models/' + n).then(b => this.gltf.parseAsync(b, '')).then(g => g.scene);
     const o = (await this.cache['m:' + n]).clone(); o.scale.setScalar(10 * s); o.position.set(x, y, z); o.rotation.y = ry; o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (m.material.alphaTest || m.material.transparent) { m.material.alphaTest = .45; m.material.transparent = false; } } }); this.root.add(o); o.updateMatrixWorld(true);
     const b = new THREE.Box3().setFromObject(o); if (b.min.y < 6 && b.max.y > 1) this.boxes.push(b.expandByScalar(.35)); return o;
   }
@@ -36,7 +37,7 @@ export class World {
   plane(w, h, m, x, y, z, ry = 0, o = {}) { return this.add(new THREE.PlaneGeometry(w, h), m, x, y, z, { ry, cast: false, ...o }); }
 
   async env(n) { // light from a real place
-    const d = new Uint8Array(await this.bin(n + '.bin')), f = new Float32Array(256 * 128 * 4); for (let j = 0; j < 128; j++) for (let i = 0; i < 256; i++) { const q = (j * 256 + i) * 4, p = ((127 - j) * 256 + i) * 4, e = 2 ** (d[q + 3] - 128) / 256; f[p] = d[q] * e; f[p + 1] = d[q + 1] * e; f[p + 2] = d[q + 2] * e; f[p + 3] = 1; }
+    const d = new Uint8Array(await this.bin(n)), f = new Float32Array(256 * 128 * 4); for (let j = 0; j < 128; j++) for (let i = 0; i < 256; i++) { const q = (j * 256 + i) * 4, p = ((127 - j) * 256 + i) * 4, e = 2 ** (d[q + 3] - 128) / 256; f[p] = d[q] * e; f[p + 1] = d[q + 1] * e; f[p + 2] = d[q + 2] * e; f[p + 3] = 1; }
     const t = new THREE.DataTexture(f, 256, 128, THREE.RGBAFormat, THREE.FloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; const rt = this.pm.fromEquirectangular(t); t.dispose(); this.envRT?.dispose(); this.envRT = rt; this.scene.environment = rt.texture;
   }
   async backdrop(n, ground = 0, R = 60) { // the photo around it all; with `ground`, its floor is laid flat at y = 0
@@ -127,7 +128,7 @@ export class World {
     this.points(26, .05, 0xff8a30, (q, i, s, dt, T, a, n) => { s.age += dt * (.35 + s.r * .4); if (s.age > 1) { s.age = 0; s.r2 = random(); s.r3 = random(); } q[i] = x + (s.r2 - .5) * 5 + sin(T * 3 + s.r * 9) * .3; q[i + 1] = y + .5 + s.age * 7; q[i + 2] = z + (s.r3 - .5) * 1.5; a[n] = (1 - s.age) * this.light.lamp; }, { k: 5 });
   }
 
-  async groundColours(n, R) { const d = new Uint8Array(await this.bin(n + '_ground.bin')); return (x, z) => { const i = clamp(Math.floor((x / R * .5 + .5) * 96), 0, 95), j = clamp(Math.floor((z / R * .5 + .5) * 96), 0, 95), q = (j * 96 + i) * 3; return [d[q] / 255, d[q + 1] / 255, d[q + 2] / 255]; }; }
+  async groundColours(n, R) { const d = new Uint8Array(await this.bin(n + '_ground')); return (x, z) => { const i = clamp(Math.floor((x / R * .5 + .5) * 96), 0, 95), j = clamp(Math.floor((z / R * .5 + .5) * 96), 0, 95), q = (j * 96 + i) * 3; return [d[q] / 255, d[q + 1] / 255, d[q + 2] / 255]; }; }
   async meadow(p) {
     this.P = { start: { sun: .36, power: 1, warm: 0, lamp: 0, mood: '' }, sun: 4.4, az: .626, swing: 1.6, low: .14, high: 1.0, env: .82, exp: .80, lampI: 620, lampAt: [6, 10, 8], glowI: 60, glowAt: [-5.6, 1.3, -3.4], night: [.035, .055, .12] }; this.lampName = 'Lantern'; this.yaw = 1.75; this.cage = 15; this.windK = .045; this.radius = 4.2;
     const [col] = await Promise.all([this.groundColours('park', 24), this.env('park'), this.backdrop('park', 16, 90)]); p(.5); this.blocks = [[-5.6, -3.4, .7]];

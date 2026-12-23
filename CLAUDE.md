@@ -8,3 +8,4 @@ Static files, no build step. `npm start` serves it, `npm test` checks it in a he
 - `src/world.js`: the places and light. `src/lens.js`: depth of field and tone. `src/app.js`: camera, touch and panels.
 - `?fixed` stops automatic quality changes, `?n=` sets the strand count, `window.kitten` is a handle for tests.
 - The page must work inside a claude.ai artifact: load nothing from other sites except Google Fonts.
+- Models and light data are packed as `.js` with `tools/pack.py`: the artifact host does not give `.glb` or `.bin` files to public visitors.
